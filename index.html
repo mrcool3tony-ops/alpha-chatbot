@@ -7,7 +7,9 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
     body { background: #0d1117; color: #e6edf3; display: flex; flex-direction: column; height: 100vh; }
-    header { background: #161b22; padding: 16px; text-align: center; font-weight: bold; border-bottom: 1px solid #30363d; color: #58a6ff; letter-spacing: 1px; }
+    header { background: #161b22; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #30363d; }
+    .title { font-weight: bold; color: #58a6ff; letter-spacing: 1px; }
+    .badge { background: #21262d; border: 1px solid #30363d; padding: 4px 10px; border-radius: 20px; font-size: 12px; color: #7ee787; }
     #chat-box { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
     .msg { max-width: 80%; padding: 12px 16px; border-radius: 12px; line-height: 1.4; font-size: 15px; }
     .user { align-self: flex-end; background: #238636; color: #fff; border-bottom-right-radius: 2px; }
@@ -16,20 +18,66 @@
     input { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #30363d; background: #0d1117; color: #fff; font-size: 15px; outline: none; }
     button { padding: 12px 20px; border: none; border-radius: 8px; background: #238636; color: #fff; font-weight: bold; cursor: pointer; }
     button:hover { background: #2ea043; }
+    #paywall { display: none; position: fixed; inset: 0; background: rgba(13,17,23,0.92); justify-content: center; align-items: center; padding: 20px; z-index: 10; }
+    .card { background: #161b22; border: 1px solid #30363d; border-radius: 14px; padding: 24px; max-width: 400px; width: 100%; text-align: center; }
+    .card h2 { color: #58a6ff; margin-bottom: 10px; }
+    .card p { font-size: 14px; color: #8b949e; margin-bottom: 16px; line-height: 1.5; }
+    .price-box { background: #0d1117; border: 1px solid #238636; padding: 12px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; }
+    .card input { width: 100%; margin-bottom: 10px; text-align: center; text-transform: uppercase; }
+    .card button { width: 100%; }
   </style>
 </head>
 <body>
-  <header>⚡ ALPHA 5/6 CORE SYSTEM</header>
+  <header>
+    <div class="title">⚡ ALPHA 5/6 CORE</div>
+    <div class="badge" id="trial-badge">Free Trial: 3 left</div>
+  </header>
+
   <div id="chat-box">
-    <div class="msg bot">System online. Kamusta kasosyo?</div>
+    <div class="msg bot">System online. May 3 free messages ka para subukan ako, kasosyo!</div>
   </div>
+
   <div id="input-area">
     <input type="text" id="user-input" placeholder="Mag-type ng message kay Alpha..." onkeydown="if(event.key==='Enter') sendMsg()" />
     <button onclick="sendMsg()">Send</button>
   </div>
+
+  <div id="paywall">
+    <div class="card">
+      <h2>🔒 Free Trial Ended</h2>
+      <p>Naubos na ang 3 free messages mo! Mag-upgrade sa <strong>ALPHA VIP</strong> para sa unlimited access.</p>
+      <div class="price-box">
+        <strong>₱99 / Month (Unlimited Chat)</strong><br/>
+        GCash / Maya: <strong>0945-513-2987</strong><br/>
+        <small>I-send ang receipt kay Antonio Sagansay para makuha ang VIP Code.</small>
+      </div>
+      <input type="text" id="vip-code" placeholder="Ilagay ang VIP Code (hal. ALPHA-VIP-001)" />
+      <button onclick="unlockVIP()">Unlock Unlimited Access</button>
+    </div>
+  </div>
+
   <script>
+    const MAX_FREE = 3;
+    let msgCount = parseInt(localStorage.getItem("alpha_count") || "0");
+    let isVIP = localStorage.getItem("alpha_vip") === "true";
+
     const chatBox = document.getElementById("chat-box");
     const input = document.getElementById("user-input");
+    const badge = document.getElementById("trial-badge");
+    const paywall = document.getElementById("paywall");
+
+    function updateStatus() {
+      if (isVIP) {
+        badge.textContent = "⭐ VIP UNLIMITED";
+        badge.style.color = "#f2cc60";
+        paywall.style.display = "none";
+      } else {
+        const left = Math.max(0, MAX_FREE - msgCount);
+        badge.textContent = `Free Trial: ${left} left`;
+        if (left === 0) paywall.style.display = "flex";
+      }
+    }
+
     function appendMsg(text, cls) {
       const div = document.createElement("div");
       div.className = "msg " + cls;
@@ -37,11 +85,24 @@
       chatBox.appendChild(div);
       chatBox.scrollTop = chatBox.scrollHeight;
     }
+
     async function sendMsg() {
+      if (!isVIP && msgCount >= MAX_FREE) {
+        paywall.style.display = "flex";
+        return;
+      }
       const text = input.value.trim();
       if (!text) return;
+
       appendMsg(text, "user");
       input.value = "";
+
+      if (!isVIP) {
+        msgCount++;
+        localStorage.setItem("alpha_count", msgCount);
+        updateStatus();
+      }
+
       try {
         const res = await fetch("/chat", {
           method: "POST",
@@ -54,6 +115,27 @@
         appendMsg("Error: Hindi makakonekta sa Alpha server.", "bot");
       }
     }
+
+    async function unlockVIP() {
+      const code = document.getElementById("vip-code").value.trim();
+      if (!code) return;
+      const res = await fetch("/verify-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code })
+      });
+      const data = await res.json();
+      if (data.valid) {
+        isVIP = true;
+        localStorage.setItem("alpha_vip", "true");
+        updateStatus();
+        appendMsg("⭐ VIP Access Unlocked! Unlimited chat active na, kasosyo.", "bot");
+      } else {
+        alert("Invalid VIP Code! I-check ang code o mag-message para makakuha ng valid key.");
+      }
+    }
+
+    updateStatus();
   </script>
 </body>
 </html>
