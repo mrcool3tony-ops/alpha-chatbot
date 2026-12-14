@@ -70,7 +70,7 @@ async function alphaBrain(userMsg) {
     const geminiUrl = geminiBase + geminiPath + encodeURIComponent(GEMINI_API_KEY);
 
 
-    const geminiRes = await fetch(geminiUrl, {
+      const geminiRes = await fetch(geminiUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -92,8 +92,10 @@ async function alphaBrain(userMsg) {
     if (aiText) {
       return aiText.trim();
     } else {
-      return "Naka-konekta ako sa SANN Node 02, kasosyo, pero may saglit na aberya sa AI engine. Subukan mo ulit i-send!";
+      const apiErr = data?.error?.message || "Unknown API response";
+      return `Naka-konekta sa SANN-02, kasosyo, pero sabi ng AI Engine: ${apiErr}`;
     }
+
   } catch (e) {
     return "Nagka-timeout ang koneksyon ko sa AI brain, kasosyo. Subukan natin ulit!";
   }
