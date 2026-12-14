@@ -66,7 +66,8 @@ async function alphaBrain(userMsg) {
       "Huwag kang maging tahimik o maikli—sumagot ka nang malinaw, praktikal, at may malasakit sa proyekto ni Antonio.";
 
     const geminiBase = "https://generativelanguage." + "googleapis.com";
-    const geminiPath = "/v1beta/models/gemini-2.5-flash:generateContent?key=";
+        const geminiPath = "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=";
+
     const geminiUrl = geminiBase + geminiPath + encodeURIComponent(GEMINI_API_KEY);
 
 
