@@ -3,6 +3,7 @@ const fs = require("fs");
 const path = require("path");
 
 const PORT = process.env.PORT || 8000;
+const visitorLogs = [];
 
 // MGA VALID VIP CODES (Dagdagan mo lang dito pag may nagbayad!)
 const VALID_CODES = ["ALPHA-VIP-001", "ANTIPOLO-2026", "SOL-ANT-VIP"];
@@ -21,6 +22,31 @@ function alphaBrain(userMsg) {
 }
 
 const server = http.createServer((req, res) => {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+
+  if (req.method === "OPTIONS") {
+    res.writeHead(204);
+    return res.end();
+  }
+
+  if (req.url === "/logs" && req.method === "GET") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    return res.end(JSON.stringify({
+      node: "ALPHA-CHATBOT",
+      owner: "Antonio Sagansay",
+      email: "mr.cool3.tony@gmail.com",
+      logs: visitorLogs
+    }));
+  }
+
+  const ip = req.headers["x-forwarded-for"] || req.socket.remoteAddress;
+  const agent = (req.headers["user-agent"] || "Unknown").slice(0, 40);
+  const now = new Date().toISOString().replace("T", " ").slice(0, 19);
+  visitorLogs.unshift(`[${now}] IP: ${ip} | Route: ${req.url} | Device: ${agent}`);
+  if (visitorLogs.length > 100) visitorLogs.pop();
+
   if (req.method === "GET" && req.url === "/") {
     const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
